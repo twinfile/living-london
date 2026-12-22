@@ -26,6 +26,13 @@ GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
 BAKE = json.load(open(os.path.join(CITY_DIR, 'bake.json'), encoding='utf8')) if os.path.exists(os.path.join(CITY_DIR, 'bake.json')) else {}
 ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
+# ONLY=i/n bakes one slice of the tile grid and writes keep lists for far buildings.
+# ONLY=finish writes far tiles, height, meta and places from those slices.
+CHUNK = None
+if ONLY == 'finish': CHUNK = 'finish'
+elif ONLY and '/' in ONLY:
+    a, b = ONLY.split('/', 1); CHUNK = (int(a), int(b))
+    if not (0 <= CHUNK[0] < CHUNK[1]): raise SystemExit('chunk must be i/n with 0 <= i < n')
 Q = 16.0
 for d in 'gfbmlt': os.makedirs(f'{OUT}/{d}', exist_ok=True)
 MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse'])}
@@ -627,40 +634,32 @@ def building_tile(tx, ty):
     keep = [t for t in tall if t[5] - t[1] > 10 or t[6] > 320]
     return (tx, ty, B.n, M.n, len(tr), len(la), keep)
 
-def run(job):
+def tile_ids(kind):
+    d = f'{OUT}/{kind}'
+    if not os.path.isdir(d): return []
+    out = []
+    for name in os.listdir(d):
+        if not name.endswith('.bin.gz'): continue
+        x, y = name[:-7].split('_'); out.append((int(x), int(y)))
+    return out
+def keep_path(tx, ty): return f'{OUT}/.keep/{tx}_{ty}.pkl'
+def job_done(job):
     k, tx, ty = job
-    try: return k, {'g': ground_tile, 'f': far_tile, 'b': building_tile}[k](tx, ty)
-    except Exception: print('ERR', job, traceback.format_exc()[-900:], flush=True); return k, None
-
-if __name__ == '__main__':
-    jobs = []
-    rng = [(tx, ty) for tx in range(TX0, TX1 + 1) for ty in range(TY0, TY1 + 1)]
-    if ONLY == 'core': rng = [(x, y) for x, y in rng if -14 <= x <= 14 and -12 <= y <= 12]
-    jobs += [('b', *t) for t in rng] + [('g', *t) for t in rng]
-    fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng}); jobs += [('f', *t) for t in fr]
-    jobs.sort(key=lambda j: (abs(j[1]) + abs(j[2])) * (4 if j[0] == 'f' else 1))
-    man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter()
-    ncpu = min(16, max(4, (os.cpu_count() or 8) - 1))
-    with Pool(ncpu) as p:
-        for c, (k, r) in enumerate(p.imap_unordered(run, jobs, chunksize=2)):
-            if c % 500 == 0: log(c, '/', len(jobs), dict(tot))
-            if r is None: continue
-            if k == 'g': man['g'].append(r[:2]); tot['gbase'] += r[2]; tot['gover'] += r[3]
-            elif k == 'f': man['f'].append(r[:2]); tot['fover'] += r[3]
-            else:
-                tx, ty, bn, mn, tn, ln, keep = r; tot['bv'] += bn; tot['mv'] += mn; tot['trees'] += tn; tot['lamps'] += ln
-                if bn: man['b'].append((tx, ty))
-                if mn: man['m'].append((tx, ty))
-                if tn or ln: man['t'].append((tx, ty))
-                far[(math.floor(tx / 4), math.floor(ty / 4))] += keep
+    if k == 'g': p = f'{OUT}/g/{tx}_{ty}.bin.gz'
+    elif k == 'f': p = f'{OUT}/f/{tx}_{ty}.bin.gz'
+    else: p = keep_path(tx, ty)
+    return os.path.exists(p) and os.path.getsize(p) > 0
+def in_chunk(tx, ty, n, i, far=False):
+    if far:
+        x0, y0 = math.floor(TX0 / 4), math.floor(TY0 / 4)
+        return ((tx - x0) * 64 + (ty - y0)) % n == i
+    return ((tx - TX0) * (TY1 - TY0 + 1) + (ty - TY0)) % n == i
+def write_far(far, man, tot):
     for (tx, ty), items in far.items():
         B = BMesh(); ox, on = tx * 4000 + 2000, ty * 4000 + 2000
         for v, z0, sty, r, i, top, a, tint in items: B.add(v, z0, sty, r, i, top, ox, on, tint)
         if B.n: write(f'{OUT}/l/{tx}_{ty}.bin', {}, B.secs()); man['l'].append((tx, ty)); tot['lv'] += B.n
-    # A place always has buildings. Zero vertices means the Overture clip or the frame transform is
-    # wrong, and an empty city ships silently otherwise.
-    if not tot['bv']:
-        raise SystemExit('bake produced no building vertices: check the Overture clip against geo.py')
+def write_meta(man):
     HG16 = np.round(HG * Q).astype('<i2')
     open(f'{OUT}/height.bin.gz', 'wb').write(gzip.compress(HG16.tobytes(), 6))
     places = [dict(n=n, k=k, x=round(x), y=round(y)) for x, y, k, n, pop in L['place'] if k in ('city', 'town', 'suburb', 'neighbourhood', 'village', 'hamlet', 'quarter', 'island', 'islet', 'locality', 'square')]
@@ -673,4 +672,72 @@ if __name__ == '__main__':
             if k not in st or g.length > st[k][2]: st[k] = (round(p.x), round(p.y), g.length)
     json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
     json.dump(dict(places=places, poi=poi, streets=[[k[0], v[0], v[1]] for k, v in st.items()]), open(f'{OUT}/places.json', 'w'), separators=(',', ':'))
+
+def run(job):
+    k, tx, ty = job
+    try:
+        r = {'g': ground_tile, 'f': far_tile, 'b': building_tile}[k](tx, ty)
+        if k == 'b' and isinstance(CHUNK, tuple):
+            os.makedirs(f'{OUT}/.keep', exist_ok=True)
+            pickle.dump(r[6], open(keep_path(tx, ty), 'wb'), protocol=4)
+        return k, r
+    except Exception: print('ERR', job, traceback.format_exc()[-900:], flush=True); return k, None
+
+if __name__ == '__main__':
+    man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter()
+    if CHUNK == 'finish':
+        missing = [(tx, ty) for tx in range(TX0, TX1 + 1) for ty in range(TY0, TY1 + 1) if not (os.path.exists(keep_path(tx, ty)) and os.path.getsize(keep_path(tx, ty)) > 0)]
+        if missing: raise SystemExit(f'bake finish missing {len(missing)} keep lists, first {missing[0]}')
+        man['g'] = tile_ids('g'); man['f'] = tile_ids('f'); man['b'] = tile_ids('b'); man['m'] = tile_ids('m'); man['t'] = tile_ids('t')
+        if not man['b']: raise SystemExit('bake produced no building vertices: check the Overture clip against geo.py')
+        for tx in range(TX0, TX1 + 1):
+            for ty in range(TY0, TY1 + 1):
+                far[(math.floor(tx / 4), math.floor(ty / 4))] += pickle.load(open(keep_path(tx, ty), 'rb'))
+        write_far(far, man, tot)
+        write_meta(man)
+        for name in os.listdir(f'{OUT}/.keep'): os.remove(f'{OUT}/.keep/{name}')
+        os.rmdir(f'{OUT}/.keep')
+        log('done', {k: len(v) for k, v in man.items()})
+        raise SystemExit(0)
+    jobs = []
+    rng = [(tx, ty) for tx in range(TX0, TX1 + 1) for ty in range(TY0, TY1 + 1)]
+    if ONLY == 'core': rng = [(x, y) for x, y in rng if -14 <= x <= 14 and -12 <= y <= 12]
+    if isinstance(CHUNK, tuple):
+        i, n = CHUNK
+        rng = [(x, y) for x, y in rng if in_chunk(x, y, n, i)]
+    jobs += [('b', *t) for t in rng] + [('g', *t) for t in rng]
+    fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng})
+    if isinstance(CHUNK, tuple):
+        i, n = CHUNK
+        fr = [(x, y) for x, y in sorted({(math.floor(tx / 4), math.floor(ty / 4)) for tx in range(TX0, TX1 + 1) for ty in range(TY0, TY1 + 1)}) if in_chunk(x, y, n, i, far=True)]
+    jobs += [('f', *t) for t in fr]
+    if isinstance(CHUNK, tuple): jobs = [j for j in jobs if not job_done(j)]
+    jobs.sort(key=lambda j: (abs(j[1]) + abs(j[2])) * (4 if j[0] == 'f' else 1))
+    ncpu = int(os.environ['BAKE_NCPU']) if os.environ.get('BAKE_NCPU') else min(16, max(4, (os.cpu_count() or 8) - 1))
+    log('jobs', len(jobs), 'ncpu', ncpu, 'only', ONLY or 'all')
+    if jobs:
+        with Pool(ncpu) as p:
+            for c, (k, r) in enumerate(p.imap_unordered(run, jobs, chunksize=2)):
+                if c % 500 == 0: log(c, '/', len(jobs), dict(tot))
+                if r is None: continue
+                if k == 'g': man['g'].append(r[:2]); tot['gbase'] += r[2]; tot['gover'] += r[3]
+                elif k == 'f': man['f'].append(r[:2]); tot['fover'] += r[3]
+                else:
+                    tx, ty, bn, mn, tn, ln, keep = r; tot['bv'] += bn; tot['mv'] += mn; tot['trees'] += tn; tot['lamps'] += ln
+                    if bn: man['b'].append((tx, ty))
+                    if mn: man['m'].append((tx, ty))
+                    if tn or ln: man['t'].append((tx, ty))
+                    far[(math.floor(tx / 4), math.floor(ty / 4))] += keep
+    if isinstance(CHUNK, tuple):
+        i, n = CHUNK
+        missing = [(tx, ty) for tx, ty in rng if not (os.path.exists(keep_path(tx, ty)) and os.path.getsize(keep_path(tx, ty)) > 0)]
+        if missing: raise SystemExit(f'chunk {ONLY} missing {len(missing)} keep lists, first {missing[0]}')
+        log('chunk done', ONLY, dict(tot), 'keep', len(os.listdir(f'{OUT}/.keep')) if os.path.isdir(f'{OUT}/.keep') else 0)
+        raise SystemExit(0)
+    write_far(far, man, tot)
+    # A place always has buildings. Zero vertices means the Overture clip or the frame transform is
+    # wrong, and an empty city ships silently otherwise.
+    if not tot['bv']:
+        raise SystemExit('bake produced no building vertices: check the Overture clip against geo.py')
+    write_meta(man)
     log('done', dict(tot), {k: len(v) for k, v in man.items()})
