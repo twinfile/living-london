@@ -397,6 +397,10 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
     if h is None and fl: h = fl * 3.2 + 1.2
     OB.append((g, g.representative_point(), btype or '', nm or '', h, fl, rs or ''))
 OTREE = STRtree([x[1] for x in OB]) if OB else None
+# Large venues are often unnamed on the building outline; the name sits on a part or a stadium POI
+PN = [(g, tags.get('name')) for g, tags in L.get('part', []) if tags.get('name')]
+PTREE = STRtree([g for g, _ in PN]) if PN else None
+STAD = [(shapely.Point(x, y), n) for x, y, k, v, n, *_ in L.get('poi', []) if v == 'stadium' and n]
 
 rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb from '{GEO}/overture/building.parquet'").fetchall()
 bg = shapely.from_wkb([bytes(r[8]) for r in rows]) if rows else np.array([], dtype=object)
@@ -426,7 +430,17 @@ def style(hood, h, area, cls, sub, rnd):
     return 'stone' if rnd < .5 else ('modern' if rnd < .8 else 'brick')
 
 # Named landmarks get their own materials (tints: 3 white steeple or tower, 9 white structure): bake.json "landmarks"
-LANDMARKS = [(re.compile(p, re.I), sty, tint) for p, sty, tint in BAKE.get('landmarks', [])]
+# tint is a shader code, not a colour: a hex string used to crash the tile and drop every building on it
+def load_landmarks(rows):
+    out = []
+    for i, row in enumerate(rows or []):
+        if not isinstance(row, (list, tuple)) or len(row) != 3: raise SystemExit(f'bake.json landmarks[{i}] must be [regex, style, tint]')
+        p, sty, tint = row
+        if sty not in STY: raise SystemExit(f'bake.json landmarks[{i}] style {sty!r} is not one of {", ".join(STY)}')
+        if not isinstance(tint, int) or isinstance(tint, bool) or not 0 <= tint <= 9: raise SystemExit(f'bake.json landmarks[{i}] tint must be an integer 0-9, not {tint!r}')
+        out.append((re.compile(p, re.I), sty, tint))
+    return out
+LANDMARKS = load_landmarks(BAKE.get('landmarks', []))
 def landmark(nm):
     for rx, sty, tint in LANDMARKS:
         if rx.search(nm or ''): return sty, tint
@@ -504,7 +518,11 @@ def building_tile(tx, ty):
         o = obb(foot)
         if o is None: return
         c, a, b, ar = o
-        if foot.area / max(ar, 1) > 0.72 or foot.area < 350: v, i = extrude(Polygon(c), z0, top, 3)
+        if foot.interiors:
+            s = foot.simplify(2.5)
+            if not s.is_valid or s.geom_type != 'Polygon': s = foot
+            v, i = extrude(s, z0, top, 3)
+        elif foot.area / max(ar, 1) > 0.72 or foot.area < 350: v, i = extrude(Polygon(c), z0, top, 3)
         else:
             s = foot.simplify(2.5)
             if not s.is_valid or s.geom_type != 'Polygon': s = Polygon(c)
@@ -529,6 +547,17 @@ def building_tile(tx, ty):
                 if bt_ and bt_ != 'yes' and not osm_ty: osm_ty = bt_
                 if h_ and (osm_h is None or h_ > osm_h): osm_h = h_
                 if fl_ and (osm_fl is None or fl_ > osm_fl): osm_fl = fl_
+        if not (name or osm_nm) and BAREA[k] > 2000:
+            for pt, pn in STAD:
+                if g.intersects(pt): osm_nm = pn; break
+        if not osm_nm and PTREE is not None:
+            best = None
+            for j in PTREE.query(g, predicate='intersects'):
+                ov = g.intersection(PN[j][0]).area
+                if ov <= 0: continue
+                score = (1 if landmark(PN[j][1]) else 0, ov)
+                if best is None or score > best[0]: best = (score, PN[j][1])
+            if best: osm_nm = best[1]
         nm = name or osm_nm or ''
         bcls = cls or osm_ty or ''
         h = float(hgt) if (hgt and hgt > 2) else osm_h
@@ -539,6 +568,7 @@ def building_tile(tx, ty):
             if re.search(r'windmill|lighthouse', nm, re.I): h = 21.0
             elif re.search(r'cathedral|church|abbey', nm + ' ' + bcls, re.I): h = 19.0
             elif re.search(r'castle', nm + ' ' + bcls, re.I): h = 16.0
+            elif bcls in ('stadium', 'arena', 'grandstand'): h = 28.0
             elif bcls in ('hospital', 'university', 'college', 'hotel'): h = 14.0
             elif bcls in ('industrial', 'warehouse', 'retail', 'supermarket', 'commercial'): h = 7.5 if BAREA[k] < 1200 else 9.5
             elif hood in TOWNS and BAREA[k] > 260: h = 9.8
@@ -681,10 +711,10 @@ def run(job):
             os.makedirs(f'{OUT}/.keep', exist_ok=True)
             pickle.dump(r[6], open(keep_path(tx, ty), 'wb'), protocol=4)
         return k, r
-    except Exception: print('ERR', job, traceback.format_exc()[-900:], flush=True); return k, None
+    except Exception: print('ERR', job, traceback.format_exc()[-900:], flush=True); return k, 'fail'
 
 if __name__ == '__main__':
-    man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter()
+    man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter(); bad = 0
     if CHUNK == 'finish':
         missing = [(tx, ty) for tx in range(TX0, TX1 + 1) for ty in range(TY0, TY1 + 1) if not (os.path.exists(keep_path(tx, ty)) and os.path.getsize(keep_path(tx, ty)) > 0)]
         if missing: raise SystemExit(f'bake finish missing {len(missing)} keep lists, first {missing[0]}')
@@ -719,6 +749,7 @@ if __name__ == '__main__':
         with Pool(ncpu) as p:
             for c, (k, r) in enumerate(p.imap_unordered(run, jobs, chunksize=2)):
                 if c % 500 == 0: log(c, '/', len(jobs), dict(tot))
+                if r == 'fail': bad += 1; continue
                 if r is None: continue
                 if k == 'g': man['g'].append(r[:2]); tot['gbase'] += r[2]; tot['gover'] += r[3]
                 elif k == 'f': man['f'].append(r[:2]); tot['fover'] += r[3]
@@ -728,6 +759,8 @@ if __name__ == '__main__':
                     if mn: man['m'].append((tx, ty))
                     if tn or ln: man['t'].append((tx, ty))
                     far[(math.floor(tx / 4), math.floor(ty / 4))] += keep
+    # A skipped tile used to leave a hole in the city: ground stayed, buildings vanished, and the bake still succeeded.
+    if bad: raise SystemExit(f'bake failed on {bad} tiles')
     if isinstance(CHUNK, tuple):
         i, n = CHUNK
         missing = [(tx, ty) for tx, ty in rng if not (os.path.exists(keep_path(tx, ty)) and os.path.getsize(keep_path(tx, ty)) > 0)]
