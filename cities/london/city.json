@@ -30,7 +30,11 @@
       "radar": { "west": -0.80, "south": 51.20, "east": 0.40, "north": 51.80 }
     },
     "space": { "auroraKp": 7 },
-    "holidays": { "country": "GB", "counties": ["GB-ENG"] }
+    "holidays": { "country": "GB", "counties": ["GB-ENG"] },
+    "internet": {
+      "ioda": { "entityType": "country", "entityCode": "GB", "name": "United Kingdom" },
+      "cloudflare": { "location": "GB", "match": "London|United Kingdom|England|UK" }
+    }
   },
   "units": "metric",
   "seasons": "north",
