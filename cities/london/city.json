@@ -1,0 +1,90 @@
+{
+  "v": 1,
+  "id": "london",
+  "name": "London",
+  "title": "Living London",
+  "region": "Central London, the Thames and Heathrow",
+  "description": "A miniature London that runs on the real city's live data, from Westminster to Canary Wharf.",
+  "tz": "Europe/London",
+  "center": { "lat": 51.508, "lon": -0.1281 },
+  "bounds": { "south": 51.30, "west": -0.51, "north": 51.68, "east": 0.12 },
+  "sea": [51.47, -0.28, 51.52, 0.10],
+  "air": { "lat": 51.47, "lon": -0.45, "nm": 40 },
+  "airport": {
+    "icao": "EGLL",
+    "iata": "LHR",
+    "name": "Heathrow",
+    "lat": 51.4707,
+    "lon": -0.4599,
+    "groundM": 25,
+    "geoidM": 46.47,
+    "runways": [
+      ["09L", 51.47749, -0.489439, "27R", 51.477681, -0.433227],
+      ["09R", 51.46478, -0.486808, "27L", 51.464957, -0.434048]
+    ]
+  },
+  "feeds": {
+    "weather": {
+      "station": "EGLL",
+      "airSource": "CAMS model concentrations via Open-Meteo",
+      "radar": { "west": -0.80, "south": 51.20, "east": 0.40, "north": 51.80 }
+    },
+    "space": { "auroraKp": 7 },
+    "holidays": { "country": "GB", "counties": ["GB-ENG"] },
+    "internet": {
+      "ioda": { "entityType": "country", "entityCode": "GB", "name": "United Kingdom" },
+      "cloudflare": { "location": "GB", "match": "London|United Kingdom|England|UK" }
+    }
+  },
+  "units": "metric",
+  "seasons": "north",
+  "view": {
+    "open": { "x": 400, "z": 200, "dist": 5600, "az": 28, "tilt": 28 },
+    "openPhone": { "x": 400, "z": 280, "dist": 7200, "az": 28, "tilt": 32 }
+  },
+  "places": [
+    ["Westminster", { "x": 243, "z": 813, "dist": 2800, "az": 20, "tilt": 32 }],
+    ["Whole city", { "x": -2000, "z": 400, "dist": 42000, "az": 10, "tilt": 48 }],
+    ["Trafalgar Square", { "x": 0, "z": 0, "dist": 2200, "az": 24, "tilt": 30 }],
+    ["London Eye", { "x": 589, "z": 523, "dist": 1800, "az": 200, "tilt": 28 }],
+    ["South Bank", { "x": 838, "z": 223, "dist": 2200, "az": 190, "tilt": 28 }],
+    ["St Paul's", { "x": 2058, "z": -646, "dist": 2000, "az": 210, "tilt": 28 }],
+    ["Tower Bridge", { "x": 3651, "z": 278, "dist": 2200, "az": 200, "tilt": 28 }],
+    ["The Shard", { "x": 2882, "z": 390, "dist": 2000, "az": 220, "tilt": 28 }],
+    ["Canary Wharf", { "x": 7247, "z": 289, "dist": 2800, "az": 240, "tilt": 30 }],
+    ["Greenwich", { "x": 8342, "z": 2828, "dist": 3200, "az": 20, "tilt": 30 }],
+    ["Hyde Park", { "x": -2605, "z": 78, "dist": 2800, "az": 40, "tilt": 30 }],
+    ["Heathrow", { "x": -22601, "z": 4230, "dist": 6200, "az": 280, "tilt": 32 }]
+  ],
+  "labels": {
+    "water": [
+      ["River Thames", 1800, 400, 22],
+      ["Thames Estuary", 9000, 1800, 36]
+    ]
+  },
+  "text": {
+    "bikeshare": "Santander Cycles",
+    "layers": { "bikes": "Santander Cycles docks" },
+    "picture": "Westminster, the Thames and central London as a 3D miniature",
+    "searchHint": "Try “Tower Bridge”, “Santander Cycles”, “Heathrow” or “Thames”.",
+    "more": [
+      "Click a Santander Cycles dock, a TfL line status or the Thames gauge to see where it is and what it is doing.",
+      "The river card follows the Environment Agency gauge at Westminster; the water in the scene rises and falls with that tide.",
+      "Aircraft around Heathrow and vessels on the Thames come from the worldwide feeds, clipped to this city.",
+      "TfL publishes line status and arrival predictions. Live vehicle positions need a Bus Open Data key, so trains and buses stay still."
+    ],
+    "buildingCore": "Footprint and height: OpenStreetMap and Overture Maps",
+    "buildingRest": "Footprint: OpenStreetMap and Overture. Height from mapped values or estimated from the kind of building",
+    "form": "City form is open map and elevation data; colors, windows and trees are stylized.",
+    "credits": [
+      "City form: ", ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+      ", Overture Maps Foundation, Terrain Tiles. Transit: ", ["Transport for London", "https://tfl.gov.uk/"],
+      ". Aircraft: ", ["adsb.fi", "https://adsb.fi/"], " and ",
+      ["adsb.lol", "https://adsb.lol/"], " (ODbL). Weather and water: aviationweather.gov, ", ["Open-Meteo", "https://open-meteo.com/"],
+      " (CC BY 4.0), Met Office, Environment Agency. Bikes: Santander Cycles. Science: ",
+      ["iNaturalist", "https://www.inaturalist.org/"], ", CelesTrak, NASA FIRMS, Safecast, NOAA SWPC, ", ["Nager.Date", "https://date.nager.at/"], ". "
+    ],
+    "standing": "An independent experiment. Not affiliated with or endorsed by Transport for London, the Environment Agency or any data provider. Not for navigation, safety or travel decisions."
+  },
+  "repo": "https://github.com/twinfile/living-london"
+}

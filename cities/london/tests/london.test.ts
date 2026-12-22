@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { loadAdapters, loadRegistry } from '../../../server/src/core/load.ts';
+import { localTime } from '../../../server/src/core/adapter.ts';
+import { Intelligence } from '../../../server/src/intel/engine.ts';
+import { Store } from '../../../server/src/core/store.ts';
+import { RULES } from '../rules.ts';
+import { MID_AOD } from '../adapters/env/water.ts';
+
+describe('time', () => {
+  it('parses times in London across GMT and BST', () => {
+    expect(localTime('2026-01-15 19:05')).toBe(Date.parse('2026-01-15T19:05:00+00:00'));
+    expect(localTime('2026-07-04T21:30:00')).toBe(Date.parse('2026-07-04T21:30:00+01:00'));
+  });
+});
+
+describe('feeds', () => {
+  it('does not load Boston, Chattanooga, Inglewood or Dubai feed ids', async () => {
+    const ids = (await loadAdapters()).map((a) => a.id);
+    expect(ids.filter((id) => /boston|mbta|bluebikes|logan|kbos|carta|chattanooga|inglewood|culvercity|metro-bikes|caltrans|dubai|careem|omdb/i.test(id))).toEqual([]);
+    expect(ids).toEqual(expect.arrayContaining(['weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'metoffice-warnings', 'tide-westminster', 'santander-cycles', 'tfl-line-status', 'safecast', 'firms-fires', 'space-weather', 'us-holidays', 'venues']));
+  });
+  it('keeps TfL live vehicles and US-only feeds off the map', () => {
+    const reg = loadRegistry();
+    expect(reg.find((r) => r.id === 'tfl-vehicles')?.status).toBe('unavailable');
+    expect(reg.find((r) => r.id === 'nws-alerts')?.status).toBe('unavailable');
+    expect(reg.find((r) => r.id === 'bods-vehicles')?.status).toBe('needs-key');
+  });
+  it('treats mid-tide at Westminster as 1.5 m AOD', () => {
+    expect(MID_AOD).toBe(1.5);
+  });
+  it('notices a strong geomagnetic storm, a holiday and a severe TfL delay', () => {
+    const now = Date.parse('2026-12-25T12:00:00Z'), s = new Store();
+    s.setEnv({ key: 'aurora', value: { kp: 7 }, t: now, source: 'space-weather', basis: 'observed' });
+    s.setEvents('us-holidays', '', [{ id: 'us-holidays:2026-12-25:Christmas Day', kind: 'community', source: 'us-holidays', title: 'Christmas Day', t: now, start: Date.parse('2026-12-25T00:00:00Z'), end: Date.parse('2026-12-25T23:59:59Z'), severity: 0, basis: 'scheduled', props: { allDay: true } }]);
+    s.setEvents('tfl-line-status', '', [{ id: 'tfl-line-status:district:Severe Delays', kind: 'transit-alert', source: 'tfl-line-status', title: 'District: Severe Delays', t: now, severity: 2, basis: 'observed', props: {} }]);
+    new Intelligence(s, null, RULES).tick(now);
+    expect([...s.observations.values()].map((o) => o.id)).toEqual(expect.arrayContaining(['aurora', 'holiday:us-holidays:2026-12-25:Christmas Day', 'tfl:tfl-line-status:district:Severe Delays']));
+  });
+});
