@@ -17,7 +17,7 @@ describe('feeds', () => {
   it('does not load Boston, Chattanooga, Inglewood or Dubai feed ids', async () => {
     const ids = (await loadAdapters()).map((a) => a.id);
     expect(ids.filter((id) => /boston|mbta|bluebikes|logan|kbos|carta|chattanooga|inglewood|culvercity|metro-bikes|caltrans|dubai|careem|omdb/i.test(id))).toEqual([]);
-    expect(ids).toEqual(expect.arrayContaining(['weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'metoffice-warnings', 'tide-westminster', 'santander-cycles', 'tfl-line-status', 'safecast', 'firms-fires', 'space-weather', 'us-holidays', 'venues']));
+    expect(ids).toEqual(expect.arrayContaining(['weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'metoffice-warnings', 'tide-westminster', 'santander-cycles', 'tfl-line-status', 'safecast', 'safecast-air', 'firms-fires', 'space-weather', 'us-holidays', 'venues']));
   });
   it('keeps TfL live vehicles and US-only feeds off the map', () => {
     const reg = loadRegistry();
