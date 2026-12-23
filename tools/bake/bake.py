@@ -592,7 +592,6 @@ def gable(c, z0, eave, ridge, hip, below=4.0):
     I += [4, 5, 8, 4, 8, 9, 6, 7, 9, 6, 9, 8, 5, 6, 8, 7, 4, 9]
     return V, np.array(I)
 
-
 # Index OSM tree nodes & lamps by tile
 OSM_TREES = collections.defaultdict(list)
 for x, y, lt, ht in L.get('tree', []):
@@ -724,7 +723,6 @@ def building_tile(tx, ty):
                     rec(*pp.bounds, z0 + base_h, z0 + top_h, pn or nm)
                     v, t = extrude(keep_shape(pp, 0.35), z0 + base_h, z0 + top_h); B.add(v, z0 + base_h, sty, r, t, z0 + top_h, ox, on, tint)
                     emit_mid(pp, z0 + base_h, z0 + top_h, sty, r, tint)
-
 
     features.emit_buildings(sys.modules[__name__], tx, ty, B, M, rec, tall, bld_geoms, ox, on)
 
