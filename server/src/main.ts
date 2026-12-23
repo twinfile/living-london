@@ -77,9 +77,16 @@ function send(req: IncomingMessage, res: ServerResponse, body: unknown, status =
 }
 const DIST = join(ROOT, 'dist'), PUB = join(tilesDir(), '..');
 { const of = tilesCity(); if (of && of !== CITY.id) { console.error(`The tiles in ${tilesDir()} were baked for "${of}", and this is "${CITY.id}". Bake this city (npm run bake), or set TILES_DIR.`); process.exit(1); } }
-/** Files never change under a running server, so their stats (and brotli of small text) are cached. */
+/** Dist assets stay cached. City tiles are re-stated: a bake can replace them under a running server. */
 const stats = new Map<string, Stats | null>(); const brs = new Map<string, Buffer>(); const tiles = new BodyCache(+(process.env.TILE_CACHE_MB ?? 96) * 1e6);
-const stat = (p: string) => { let x = stats.get(p); if (x === undefined) { try { x = statSync(p); if (!x.isFile()) x = null; } catch { x = null; } if (stats.size > 20000) stats.clear(); stats.set(p, x); } return x; };
+const stat = (p: string) => {
+  const live = p.includes('/city/');
+  if (!live) { let x = stats.get(p); if (x !== undefined) return x; }
+  let x: Stats | null = null; try { x = statSync(p); if (!x.isFile()) x = null; } catch { x = null; }
+  if (!live) { if (stats.size > 20000) stats.clear(); stats.set(p, x); }
+  return x;
+};
+const bodyKey = (p: string, st: Stats) => `${p}:${st.size}:${Math.round(st.mtimeMs)}`;
 const SECURITY = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'x-frame-options': 'SAMEORIGIN' };
 // a form may post nowhere, unless the city has an email signup: then to that one address
 const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'; form-action " + (CITY.newsletter ? new URL(CITY.newsletter.action).origin : "'none'");
@@ -103,12 +110,12 @@ function file(req: IncomingMessage, res: ServerResponse, u: URL) {
     const tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`, versioned = rel.startsWith('assets/') || (city && u.searchParams.has('v'));
     const head: Record<string, string> = { ...SECURITY, 'content-type': MIME[extname(f)] ?? 'application/octet-stream', etag: tag, 'accept-ranges': 'none', 'cache-control': versioned ? 'public, max-age=31536000, immutable' : rel === 'city/meta.json' || rel === 'city/r/meta.json' || rel === 'city/o/meta.json' || rel === 'city/past/maps.json' || rel === 'city/future/meta.json' || rel === 'city/years/meta.json' || rel === 'city/tours/tours.json' ? 'public, max-age=60, must-revalidate' : 'public, max-age=3600' };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head).end(); return; }
-    if (!enc && /\.(js|css|svg|json|webmanifest)$/.test(f) && st.size < 3e6 && /\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))) { let b = brs.get(p); if (!b) brs.set(p, (b = brotliCompressSync(readFileSync(p), { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }))); res.writeHead(200, { ...head, 'content-encoding': 'br', vary: 'accept-encoding', 'content-length': String(b.length) }); res.end(req.method === 'HEAD' ? undefined : b); return; }
+    if (!enc && /\.(js|css|svg|json|webmanifest)$/.test(f) && st.size < 3e6 && /\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))) { const bk = bodyKey(p, st); let b = brs.get(bk); if (!b) brs.set(bk, (b = brotliCompressSync(readFileSync(p), { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }))); res.writeHead(200, { ...head, 'content-encoding': 'br', vary: 'accept-encoding', 'content-length': String(b.length) }); res.end(req.method === 'HEAD' ? undefined : b); return; }
     // video needs ranges for Safari
     const m = /^bytes=(\d+)-(\d*)$/.exec(String(req.headers.range ?? '')); if (!enc && m && extname(f) === '.mp4') { const a = +m[1], z = Math.min(m[2] ? +m[2] : st.size - 1, st.size - 1); if (a > z) { res.writeHead(416, { 'content-range': `bytes */${st.size}` }).end(); return; } res.writeHead(206, { ...head, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${z}/${st.size}`, 'content-length': String(z - a + 1) }); if (req.method === 'HEAD') res.end(); else pipe(createReadStream(p, { start: a, end: z }), res); return; }
     res.writeHead(200, { ...head, ...(extname(f) === '.mp4' ? { 'accept-ranges': 'bytes' } : {}), ...(enc ? { 'content-encoding': 'gzip' } : {}), 'content-length': String(st.size) }); if (req.method === 'HEAD') { res.end(); return; }
     // small files go out from memory in one write, which is several times cheaper than a file stream under load
-    if (st.size <= 400e3) { let b = tiles.get(p); if (b) { res.end(b); return; } const slot = p; readFile(slot).then((x) => { tiles.set(slot, x); res.end(x); }, () => res.destroy()); return; }
+    if (st.size <= 400e3) { const slot = bodyKey(p, st); let b = tiles.get(slot); if (b) { res.end(b); return; } readFile(p).then((x) => { tiles.set(slot, x); res.end(x); }, () => res.destroy()); return; }
     pipe(createReadStream(p), res); return;
   }
   res.writeHead(404, { ...SECURITY, 'content-type': 'text/plain', 'cache-control': city ? 'public, max-age=60' : 'no-store' }).end('not found');
