@@ -6,6 +6,15 @@ Part of [Living World](https://world.pja.fyi), a globe of places other people ha
 
 **Build your own city:** [Start a city](docs/NEW_CITY.md). One folder holds the place; the worldwide bake builds its map from open data.
 
+![Westminster, the Thames and central London as a 3D miniature](docs/media/skyline.jpg)
+
+| | |
+|---|---|
+| ![Central London after dark](docs/media/night.jpg) | ![Heathrow, London's main airport](docs/media/heathrow.jpg) |
+| ![The Thames through central London](docs/media/thames.jpg) | ![Snow preview over the Thames](docs/media/snow.jpg) |
+| ![The London Eye and the South Bank](docs/media/eye.jpg) | ![Canary Wharf on the Isle of Dogs](docs/media/canary.jpg) |
+| ![Greater London from Hyde Park to Greenwich](docs/media/whole.jpg) | ![Westminster and the Palace of Westminster](docs/media/westminster.jpg) |
+
 ## What it does
 
 - **A real place.** Buildings, streets, rail, the Thames, Westminster, the City, Canary Wharf and Heathrow come from OpenStreetMap, Overture Maps and open elevation tiles, baked for London from Hyde Park to Greenwich.

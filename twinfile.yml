@@ -1,0 +1,160 @@
+twinfile: 1
+kind: city
+id: london
+name: London
+title: Living London
+region: Central London, the Thames and Heathrow
+description: A miniature London that runs on the real city's live data, from Westminster to Canary Wharf.
+from: twinfile/uk-city:0.1.0
+repo: https://github.com/twinfile/living-london
+
+place:
+  tz: Europe/London
+  center: { lat: 51.508, lon: -0.1281 }
+  bounds: { south: 51.28, west: -0.62, north: 51.72, east: 0.35 }
+  sea: [51.47, -0.28, 51.52, 0.10]
+  air: { lat: 51.47, lon: -0.45, nm: 40 }
+  airport:
+    icao: EGLL
+    iata: LHR
+    name: Heathrow
+    center: { lat: 51.4707, lon: -0.4599 }
+    groundM: 25
+    geoidM: 46.47
+    runways:
+      - ["09L", 51.47749, -0.489439, "27R", 51.477681, -0.433227]
+      - ["09R", 51.46478, -0.486808, "27L", 51.464957, -0.434048]
+
+bake:
+  osm: https://download.geofabrik.de/europe/united-kingdom/england-latest.osm.pbf
+  gtfs: []
+  landmarks:
+    - match: "Palace of Westminster|Elizabeth Tower|Big Ben"
+      style: stone
+      tint: 3
+    - match: Tower Bridge
+      style: structure
+      tint: 9
+    - match: Tower of London
+      style: stone
+      tint: 0
+    - match: "St Paul's Cathedral|Saint Paul's Cathedral"
+      style: stone
+      tint: 3
+    - match: The Shard
+      style: glass
+      tint: 2
+    - match: London Eye
+      style: structure
+      tint: 9
+    - match: Buckingham Palace
+      style: stone
+      tint: 0
+    - match: One Canada Square
+      style: glass
+      tint: 2
+
+feeds:
+  weather:
+    station: EGLL
+    airSource: CAMS model concentrations via Open-Meteo
+    radar: { south: 51.20, west: -0.80, north: 51.80, east: 0.40 }
+  space:
+    auroraKp: 7
+  holidays:
+    capability: holidays
+    country: GB
+    counties:
+      - GB-ENG
+  internet:
+    ioda:
+      entityType: country
+      entityCode: GB
+      name: United Kingdom
+    cloudflare:
+      location: GB
+      match: London|United Kingdom|England|UK
+  warnings:
+    capability: metoffice-warnings
+    region: se
+  water:
+    capability: ea-flood-latest
+    station: "0006"
+    measure: 0006-level-tidal_level-i-15_min-mAOD
+  bikes:
+    capability: tfl-bike-points
+    name: Santander Cycles
+  transit-status:
+    capability: tfl-line-status
+
+venues:
+  - { id: westminster, name: "Palace of Westminster", kind: landmark, lat: 51.4995, lon: -0.1248 }
+  - { id: tower-of-london, name: "Tower of London", kind: landmark, lat: 51.5081, lon: -0.0759 }
+  - { id: tower-bridge, name: "Tower Bridge", kind: landmark, lat: 51.5055, lon: -0.0754 }
+  - { id: st-pauls, name: "St Paul's Cathedral", kind: landmark, lat: 51.5138, lon: -0.0984 }
+  - { id: the-shard, name: "The Shard", kind: landmark, lat: 51.5045, lon: -0.0865 }
+  - { id: london-eye, name: "London Eye", kind: landmark, lat: 51.5033, lon: -0.1196 }
+  - { id: buckingham-palace, name: "Buckingham Palace", kind: landmark, lat: 51.5014, lon: -0.1419 }
+  - { id: canada-square, name: "One Canada Square", kind: landmark, lat: 51.5049, lon: -0.0195 }
+
+view:
+  open: { x: 400, z: 200, dist: 5600, az: 28, tilt: 28 }
+  openPhone: { x: 400, z: 280, dist: 7200, az: 28, tilt: 32 }
+
+places:
+  - { name: Westminster, x: 243, z: 813, dist: 2800, az: 20, tilt: 32 }
+  - { name: "Whole city", x: -2000, z: 400, dist: 61000, az: 10, tilt: 48 }
+  - { name: "Trafalgar Square", x: 0, z: 0, dist: 2200, az: 24, tilt: 30 }
+  - { name: "London Eye", x: 589, z: 523, dist: 1800, az: 200, tilt: 28 }
+  - { name: "South Bank", x: 838, z: 223, dist: 2200, az: 190, tilt: 28 }
+  - { name: "St Paul's", x: 2058, z: -646, dist: 2000, az: 210, tilt: 28 }
+  - { name: "Tower Bridge", x: 3651, z: 278, dist: 2200, az: 200, tilt: 28 }
+  - { name: "The Shard", x: 2882, z: 390, dist: 2000, az: 220, tilt: 28 }
+  - { name: "Canary Wharf", x: 7247, z: 289, dist: 2800, az: 240, tilt: 30 }
+  - { name: Greenwich, x: 8342, z: 2828, dist: 3200, az: 20, tilt: 30 }
+  - { name: "Hyde Park", x: -2605, z: 78, dist: 2800, az: 40, tilt: 30 }
+  - { name: Heathrow, x: -22601, z: 4230, dist: 6200, az: 280, tilt: 32 }
+
+labels:
+  water:
+    - ["River Thames", 1800, 400, 22]
+    - ["Thames Estuary", 9000, 1800, 36]
+
+text:
+  bikeshare: Santander Cycles
+  layers:
+    bikes: Santander Cycles docks
+  picture: Westminster, the Thames and central London as a 3D miniature
+  searchHint: Try "Tower Bridge", "Santander Cycles", "Heathrow" or "Thames".
+  more:
+    - Click a Santander Cycles dock, a TfL line status or the Thames gauge to see where it is and what it is doing.
+    - The river card follows the Environment Agency gauge at Westminster; the water in the scene rises and falls with that tide.
+    - Aircraft around Heathrow and vessels on the Thames come from the worldwide feeds, clipped to this city.
+    - TfL publishes line status and arrival predictions. Live vehicle positions need a Bus Open Data key, so trains and buses stay still.
+  buildingCore: "Footprint and height: OpenStreetMap and Overture Maps"
+  buildingRest: "Footprint: OpenStreetMap and Overture. Height from mapped values or estimated from the kind of building"
+  form: City form is open map and elevation data; colors, windows and trees are stylized.
+  credits:
+    - "City form: "
+    - - OpenStreetMap contributors
+      - https://www.openstreetmap.org/copyright
+    - ", Overture Maps Foundation, Terrain Tiles. Transit: "
+    - - Transport for London
+      - https://tfl.gov.uk/
+    - ". Aircraft: "
+    - - adsb.fi
+      - https://adsb.fi/
+    - " and "
+    - - adsb.lol
+      - https://adsb.lol/
+    - " (ODbL). Weather and water: aviationweather.gov, "
+    - - Open-Meteo
+      - https://open-meteo.com/
+    - " (CC BY 4.0), Met Office, Environment Agency. Bikes: Santander Cycles. Science: "
+    - - iNaturalist
+      - https://www.inaturalist.org/
+    - ", CelesTrak, NASA FIRMS, Safecast, NOAA SWPC, "
+    - - Nager.Date
+      - https://date.nager.at/
+    - ". "
+  standing: An independent experiment. Not affiliated with or endorsed by Transport for London, the Environment Agency or any data provider. Not for navigation, safety or travel decisions.

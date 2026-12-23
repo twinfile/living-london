@@ -1,14 +1,46 @@
 {
-  "osm": "https://download.geofabrik.de/europe/united-kingdom/england/greater-london-latest.osm.pbf",
+  "osm": "https://download.geofabrik.de/europe/united-kingdom/england-latest.osm.pbf",
   "gtfs": [],
   "landmarks": [
-    ["Palace of Westminster|Elizabeth Tower|Big Ben", "stone", 3],
-    ["Tower Bridge", "structure", 9],
-    ["Tower of London", "stone", 0],
-    ["St Paul's Cathedral|Saint Paul's Cathedral", "stone", 3],
-    ["The Shard", "glass", 2],
-    ["London Eye", "structure", 9],
-    ["Buckingham Palace", "stone", 0],
-    ["One Canada Square", "glass", 2]
+    [
+      "Palace of Westminster|Elizabeth Tower|Big Ben",
+      "stone",
+      3
+    ],
+    [
+      "Tower Bridge",
+      "structure",
+      9
+    ],
+    [
+      "Tower of London",
+      "stone",
+      0
+    ],
+    [
+      "St Paul's Cathedral|Saint Paul's Cathedral",
+      "stone",
+      3
+    ],
+    [
+      "The Shard",
+      "glass",
+      2
+    ],
+    [
+      "London Eye",
+      "structure",
+      9
+    ],
+    [
+      "Buckingham Palace",
+      "stone",
+      0
+    ],
+    [
+      "One Canada Square",
+      "glass",
+      2
+    ]
   ]
 }

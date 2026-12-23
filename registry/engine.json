@@ -651,5 +651,29 @@
   },
   "limitations": "Updated every 8 h, so it will not catch short outages. Cities without named networks publish an empty routing reading.",
   "adapter": "server/src/adapters/internet/outages.ts"
+ },
+ {
+  "id": "transit-stations",
+  "name": "Rail and metro stations",
+  "provider": "GTFS publishers and OpenStreetMap",
+  "category": "transit",
+  "docs": "https://gtfs.org/",
+  "endpoint": null,
+  "dataType": "baked station list",
+  "coverage": "Stations inside the city bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not applicable",
+  "updateFrequency": "when the city is baked",
+  "observedLatency": null,
+  "license": "operator feed terms; OpenStreetMap ODbL",
+  "class": "static",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "Reads stations.json written by tools/bake/shapes.py. A city with its own station API replaces this feed."
+  },
+  "limitations": "Bus stops are left out. Positions follow the last bake.",
+  "adapter": "server/src/adapters/transit/stations.ts"
  }
 ]
