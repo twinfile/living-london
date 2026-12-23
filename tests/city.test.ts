@@ -119,7 +119,7 @@ describe('geometry', () => {
 });
 
 describe('city frame', () => {
-  it('covers Greater London from Coulsdon to Heathrow and the eastern boroughs', () => {
+  it.skipIf(CITY.id !== 'london')('covers Greater London from Coulsdon to Heathrow and the eastern boroughs', () => {
     const { south, west, north, east } = CITY.bounds;
     const inside = (lat: number, lon: number) => lat >= south && lat <= north && lon >= west && lon <= east;
     expect(inside(51.28676, -0.1278)).toBe(true);
