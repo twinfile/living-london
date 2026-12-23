@@ -66,7 +66,7 @@ Three optional files make the bake better. Add them when you want to, and bake a
 
 | File | What it adds |
 |---|---|
-| `bake.json` → `"gtfs": [addresses]` | Transit lines drawn on the map, from each agency's static GTFS zip. Vehicles then follow them. |
+| `bake.json` → `"gtfs": [addresses]` | Transit lines drawn on the map, from each agency's static GTFS zip. Vehicles then follow them. When no zip yields rail shapes, OpenStreetMap route relations fill in, and stations are written beside them. |
 | `bake.json` → `"landmarks": [[regex, style, tint]]` | Materials for named buildings. Styles: wood, brick, brownstone, stone, concrete, glass, industrial, civic, structure, modern. Tint is a shader code, an integer 0–9, not a colour. |
 | `areas.geojson` | Named neighborhoods as polygons with a `name`. They label the map and mark where streets are lit and built up. `bake.json` → `"dense"` can limit that to some of them. Without the file, the 2.5 km about the centre is one area named after the city. |
 
@@ -103,9 +103,9 @@ If an agency publishes GTFS-realtime vehicle positions, it needs no code. Add it
 ]
 ```
 
-`vehicles` is the positions feed and `gtfs` is the agency's static GTFS zip, used for route names, colours and kinds. The feed is
+`id` is the agency key in `@twinfile/feeds`, which holds the positions feed and the static GTFS zip used for route names, colours and kinds. The feed is
 named `transit-kcm`, and needs a source record of that name (next section). Put the same zip under `"gtfs"` in `bake.json` and
-bake again, and trains run on their own lines. [The Mobility Database](https://mobilitydatabase.org/) lists feeds by place.
+bake again, and trains run on their own lines. Stations come from the bake, or from a city feed of the same name when the operator publishes a better list. [The Mobility Database](https://mobilitydatabase.org/) lists feeds by place.
 
 Check it against the real service before you start the server:
 

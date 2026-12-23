@@ -20,7 +20,7 @@ describe('feeds', () => {
   it('does not load Boston, Chattanooga, Inglewood or Dubai feed ids', async () => {
     const ids = (await loadAdapters()).map((a) => a.id);
     expect(ids.filter((id) => /boston|mbta|bluebikes|logan|kbos|carta|chattanooga|inglewood|culvercity|metro-bikes|caltrans|dubai|careem|omdb/i.test(id))).toEqual([]);
-    expect(ids).toEqual(expect.arrayContaining(['weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'metoffice-warnings', 'tide-westminster', 'santander-cycles', 'tfl-line-status', 'safecast', 'safecast-air', 'firms-fires', 'space-weather', 'us-holidays', 'venues']));
+    expect(ids).toEqual(expect.arrayContaining(['weather-now', 'weather-forecast', 'air-quality', 'radar', 'nws-alerts', 'metoffice-warnings', 'tide-westminster', 'santander-cycles', 'tfl-line-status', 'transit-stations', 'safecast', 'safecast-air', 'firms-fires', 'space-weather', 'us-holidays', 'venues']));
   });
   it('keeps TfL live vehicles and US-only feeds off the map', () => {
     const reg = loadRegistry();
@@ -54,5 +54,18 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== 'london')('b
     const zs = new Set<number>();
     for (let i = 1; i < s.p.length; i += 4) zs.add(s.p[i]);
     expect(zs.size).toBeGreaterThan(24);
+  });
+  it('draws coloured Underground, DLR and Elizabeth line routes', () => {
+    const shapes = JSON.parse(readFileSync(city + '/shapes.json', 'utf8')) as { rail: Record<string, { name: string; color: string; type: string; lines: unknown[] }> };
+    const names = Object.values(shapes.rail).map((r) => r.name + ' ' + r.color);
+    expect(Object.keys(shapes.rail).length).toBeGreaterThan(15);
+    expect(Object.keys(shapes.rail).length).toBeLessThan(80);
+    expect(names.some((n) => /Central/i.test(n))).toBe(true);
+    expect(names.some((n) => /Victoria/i.test(n))).toBe(true);
+    expect(names.some((n) => /DLR|Elizabeth/i.test(n))).toBe(true);
+    expect(Object.values(shapes.rail).some((r) => /Elizabeth/i.test(r.name) && r.type === 'subway')).toBe(true);
+    expect(Object.values(shapes.rail).every((r) => /^#[0-9a-f]{6}$/i.test(r.color) && r.lines.length)).toBe(true);
+    const stations = JSON.parse(readFileSync(city + '/stations.json', 'utf8')) as { id: string; lat: number; lon: number }[];
+    expect(stations.length).toBeGreaterThan(100);
   });
 });

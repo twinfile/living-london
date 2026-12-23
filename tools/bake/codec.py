@@ -33,7 +33,9 @@ if __name__ == '__main__':
     m = json.load(open(C + '/meta.json')); raw = gzip.open(C + '/height.bin.gz').read()
     if raw[:4] != b'LBH2': height(C + '/height.bin.gz', np.frombuffer(raw, '<i2').reshape(m['gh'], m['gw']))
     H = hashlib.sha256()
-    for f in sorted(fs) + [C + '/height.bin.gz', C + '/shore.bin.gz', C + '/shapes.json', C + '/places.json']: H.update(open(f, 'rb').read())
+    extra = [C + '/stations.json'] if os.path.exists(C + '/stations.json') else []
+    for f in sorted(fs) + [C + '/height.bin.gz', C + '/shore.bin.gz', C + '/shapes.json', C + '/places.json'] + extra: H.update(open(f, 'rb').read())
     m['v'] = H.hexdigest()[:10]; json.dump(m, open(C + '/meta.json', 'w'), separators=(',', ':'))
-    for f in ('meta.json', 'places.json', 'shapes.json'): open(f'{C}/{f}.gz', 'wb').write(gzip.compress(open(f'{C}/{f}', 'rb').read(), 9, mtime=0))
+    for f in ('meta.json', 'places.json', 'shapes.json', 'stations.json'):
+        if os.path.exists(f'{C}/{f}'): open(f'{C}/{f}.gz', 'wb').write(gzip.compress(open(f'{C}/{f}', 'rb').read(), 9, mtime=0))
     print('city version', m['v'])

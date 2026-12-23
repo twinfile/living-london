@@ -288,6 +288,30 @@
     "adapter": "cities/london/adapters/transit/line-status.ts"
   },
   {
+    "id": "transit-stations",
+    "name": "TfL rail stations",
+    "provider": "Transport for London",
+    "category": "transit",
+    "docs": "https://api.tfl.gov.uk/",
+    "endpoint": "https://api.tfl.gov.uk/StopPoint/Mode/tube,dlr,overground,elizabeth-line,tram",
+    "dataType": "JSON StopPoint list",
+    "coverage": "Underground, DLR, Overground, Elizabeth line and tram stations inside city bounds",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "TfL Unified API, keyless quota; polled every 6 h",
+    "updateFrequency": "as TfL publishes",
+    "observedLatency": null,
+    "license": "TfL Open Data; credit Transport for London",
+    "class": "static",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-23",
+      "result": "StopPoint Mode lists returned station, interchange and rail-station records with coordinates and line ids."
+    },
+    "limitations": "Platforms and entrances are dropped. Arrival predictions are not attached yet.",
+    "adapter": "cities/london/adapters/transit/stations.ts"
+  },
+  {
     "id": "tfl-vehicles",
     "name": "TfL live vehicle positions",
     "provider": "Transport for London",
@@ -308,7 +332,7 @@
       "at": "2026-12-22",
       "result": "Line arrivals returned predictions with vehicle ids and station names. No public GPS vehicle-position feed was found on the Unified API."
     },
-    "limitations": "Arrival predictions are not drawn as moving vehicles.",
+    "limitations": "Arrival predictions are not drawn as moving vehicles. Coloured lines come from OpenStreetMap route relations at bake time.",
     "adapter": null
   },
   {
@@ -406,5 +430,29 @@
     },
     "limitations": "Points only. No live occupancy or ticket feed.",
     "adapter": "cities/london/adapters/culture/venues.ts"
+  },
+  {
+    "id": "osm-rail-routes",
+    "name": "Rail route lines",
+    "provider": "OpenStreetMap contributors / Geofabrik",
+    "category": "transit",
+    "docs": "https://www.openstreetmap.org/",
+    "endpoint": "https://download.geofabrik.de/europe/united-kingdom/england/greater-london-latest.osm.pbf",
+    "dataType": "route relations for subway, DLR, tram and train",
+    "coverage": "Greater London extract, clipped to city bounds",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "not applicable",
+    "updateFrequency": "when the city is baked",
+    "observedLatency": null,
+    "license": "OpenStreetMap ODbL",
+    "class": "static",
+    "status": "baked",
+    "tested": {
+      "at": "2026-12-23",
+      "result": "Route relations supply coloured Underground, DLR, Overground, Elizabeth line and tram lines, with National Rail collapsed to one ribbon per operator."
+    },
+    "limitations": "Geometry follows mapped tracks. Northern line black is lifted so the night map still shows it.",
+    "adapter": null
   }
 ]
