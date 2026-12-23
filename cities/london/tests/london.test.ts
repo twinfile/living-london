@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { loadAdapters, loadRegistry } from '../../../server/src/core/load.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { loadAdapters, loadRegistry, tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { localTime } from '../../../server/src/core/adapter.ts';
+import { decodeTile } from '../../../web/src/engine/codec.ts';
 import { Intelligence } from '../../../server/src/intel/engine.ts';
 import { Store } from '../../../server/src/core/store.ts';
 import { RULES } from '../rules.ts';
@@ -35,5 +38,21 @@ describe('feeds', () => {
     s.setEvents('tfl-line-status', '', [{ id: 'tfl-line-status:district:Severe Delays', kind: 'transit-alert', source: 'tfl-line-status', title: 'District: Severe Delays', t: now, severity: 2, basis: 'observed', props: {} }]);
     new Intelligence(s, null, RULES).tick(now);
     expect([...s.observations.values()].map((o) => o.id)).toEqual(expect.arrayContaining(['aurora', 'holiday:us-holidays:2026-12-25:Christmas Day', 'tfl:tfl-line-status:district:Severe Delays']));
+  });
+});
+
+const city = tilesDir();
+describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== 'london')('baked city', () => {
+  it('draws the London Eye as a wheel above the old 120 m building clip', () => {
+    const z = gunzipSync(readFileSync(city + '/b/0_-1.bin.gz'));
+    const { head, s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer);
+    expect(head.names).toContain('London Eye');
+    const info = s.info as Int16Array;
+    let top = 0;
+    for (let i = 0; i < info.length; i += 7) top = Math.max(top, info[i + 5] / 4);
+    expect(top).toBeGreaterThan(130);
+    const zs = new Set<number>();
+    for (let i = 1; i < s.p.length; i += 4) zs.add(s.p[i]);
+    expect(zs.size).toBeGreaterThan(24);
   });
 });
