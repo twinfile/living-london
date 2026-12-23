@@ -11,7 +11,7 @@ repo: https://github.com/twinfile/living-london
 place:
   tz: Europe/London
   center: { lat: 51.508, lon: -0.1281 }
-  bounds: { south: 51.28, west: -0.52, north: 51.70, east: 0.34 }
+  bounds: { south: 51.28, west: -0.62, north: 51.72, east: 0.35 }
   sea: [51.47, -0.28, 51.52, 0.10]
   air: { lat: 51.47, lon: -0.45, nm: 40 }
   airport:
@@ -26,7 +26,7 @@ place:
       - ["09R", 51.46478, -0.486808, "27L", 51.464957, -0.434048]
 
 bake:
-  osm: https://download.geofabrik.de/europe/united-kingdom/england/greater-london-latest.osm.pbf
+  osm: https://download.geofabrik.de/europe/united-kingdom/england-latest.osm.pbf
   gtfs: []
   landmarks:
     - match: "Palace of Westminster|Elizabeth Tower|Big Ben"
